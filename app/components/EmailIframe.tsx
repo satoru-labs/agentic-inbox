@@ -1,9 +1,11 @@
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
+// Modified by the satoru-labs/agentic-inbox contributors.
 
 import DOMPurify from "dompurify";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getThemedEmail } from "~/lib/email-theme";
 
 interface EmailIframeProps {
 	body: string;
@@ -59,13 +61,7 @@ export default function EmailIframe({ body, autoSize }: EmailIframeProps) {
 		const iframe = iframeRef.current;
 		if (!iframe || !body) return;
 
-		const cleanBody = DOMPurify.sanitize(body, {
-			USE_PROFILES: { html: true },
-			FORBID_TAGS: ["style"],
-			ADD_ATTR: ["target"],
-			FORCE_BODY: true,
-		});
-
+		const themed = getThemedEmail(body);
 		const padding = autoSize ? "0" : "24px";
 
 		// Height-reporting script: sends body.scrollHeight to the parent.
@@ -78,17 +74,14 @@ export default function EmailIframe({ body, autoSize }: EmailIframeProps) {
 					if (h > 0) parent.postMessage({ __emailIframeHeight: true, height: h }, "*");
 				}
 				reportHeight();
-				setTimeout(reportHeight, 50);
-				setTimeout(reportHeight, 150);
-				setTimeout(reportHeight, 400);
+				// Sender themes can swap logos and resize the message after loading.
+				new ResizeObserver(reportHeight).observe(document.body);
 			<\/script>`
 			: "";
 
 		// Use srcdoc so the iframe is truly sandboxed (no same-origin access).
 		// We can't use doc.write() because that requires allow-same-origin.
-		iframe.srcdoc = `<!DOCTYPE html>
-<html>
-<head>
+		const head = `
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: cid: https:; script-src 'unsafe-inline';">
@@ -96,19 +89,18 @@ export default function EmailIframe({ body, autoSize }: EmailIframeProps) {
 * { box-sizing: border-box; }
 html {
 	background: #ffffff;
-	color-scheme: light;
+	color: #1a1a1a;
+	color-scheme: ${themed ? "light dark" : "light"};
 }
 body {
 	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 	font-size: 14px;
 	line-height: 1.6;
-	color: #1a1a1a;
-	background: #ffffff;
 	padding: ${padding};
 	margin: 0;
 	word-wrap: break-word;
 	overflow-wrap: break-word;
-	${autoSize ? "overflow: hidden;" : ""}
+	${autoSize ? "overflow: hidden;" : "min-height: 100vh;"}
 }
 [style*="position: fixed"], [style*="position:fixed"], [style*="position: absolute"], [style*="position:absolute"] {
 	position: relative !important;
@@ -133,10 +125,23 @@ td, th { padding: 4px 8px; }
 p { margin: 4px 0; }
 h1, h2, h3 { margin: 8px 0 4px; }
 ul, ol { padding-left: 20px; margin: 4px 0; }
-</style>
-</head>
-<body>${cleanBody}${heightScript}</body>
-</html>`;
+</style>`;
+
+		if (themed) {
+			themed.header.innerHTML = head;
+			for (const style of themed.styles) themed.header.appendChild(style);
+			themed.content.insertAdjacentHTML("beforeend", heightScript);
+			iframe.srcdoc = `<!DOCTYPE html>${themed.root.outerHTML}`;
+			return;
+		}
+
+		const cleanBody = DOMPurify.sanitize(body, {
+			USE_PROFILES: { html: true },
+			FORBID_TAGS: ["style"],
+			ADD_ATTR: ["target"],
+			FORCE_BODY: true,
+		});
+		iframe.srcdoc = `<!DOCTYPE html><html><head>${head}</head><body>${cleanBody}${heightScript}</body></html>`;
 	}, [body, autoSize]);
 
 	return (
