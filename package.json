@@ -30,7 +30,7 @@
 		"demo": "tsx scripts/demo.ts",
 		"preview": "npm run build && vite preview",
 		"typecheck": "npm run cf-typegen && react-router typegen && tsc -b",
-		"test": "tsx --test tests/*.test.ts",
+		"test": "tsx --tsconfig tsconfig.cloudflare.json --test tests/*.test.ts tests/*.test.tsx",
 		"check": "npm run typecheck && npm test && npm run build && wrangler deploy --dry-run"
 	},
 	"dependencies": {

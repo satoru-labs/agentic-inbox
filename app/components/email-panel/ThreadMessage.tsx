@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
+// Modified by the satoru-labs/agentic-inbox contributors.
 
 import { Badge, Button, Tooltip } from "@cloudflare/kumo";
 import {
@@ -11,13 +12,14 @@ import {
 	PencilSimpleIcon,
 	TrashIcon,
 } from "@phosphor-icons/react";
+import { useState } from "react";
 import EmailAttachmentList from "~/components/EmailAttachmentList";
 import EmailIframe from "~/components/EmailIframe";
 import {
 	formatDetailDate,
 	formatShortDate,
+	getSnippetText,
 	rewriteInlineImages,
-	stripHtml,
 } from "~/lib/utils";
 import type { Email } from "~/types";
 
@@ -28,8 +30,7 @@ interface ThreadMessageProps {
 	isLast: boolean;
 	isDraft?: boolean;
 	isSending?: boolean;
-	isExpanded: boolean;
-	onToggleExpand: () => void;
+	defaultExpanded: boolean;
 	onSendDraft?: () => void;
 	onEditDraft?: () => void;
 	onDeleteDraft?: () => void;
@@ -60,14 +61,15 @@ export default function ThreadMessage({
 	isLast,
 	isDraft,
 	isSending,
-	isExpanded,
-	onToggleExpand,
+	defaultExpanded,
 	onSendDraft,
 	onEditDraft,
 	onDeleteDraft,
 	onViewSource,
 	onPreviewImage,
 }: ThreadMessageProps) {
+	const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+	const onToggleExpand = () => setIsExpanded((expanded) => !expanded);
 	const isSelf = email.sender === mailboxEmail;
 	const containerClassName = `${!isLast ? "border-b border-kumo-line" : ""} ${isDraft ? "border-l-2 border-l-kumo-warning bg-kumo-warning/[0.02]" : ""}`;
 	const senderLabel = isDraft ? "Draft reply" : isSelf ? "You" : email.sender;
@@ -91,7 +93,7 @@ export default function ThreadMessage({
 							</span>
 						</div>
 						<p className="text-xs text-kumo-subtle truncate">
-							{stripHtml(email.body || "").slice(0, 80)}
+							{getSnippetText(email.body, 80)}
 						</p>
 					</div>
 					<CaretDownIcon size={14} className="text-kumo-subtle shrink-0" />

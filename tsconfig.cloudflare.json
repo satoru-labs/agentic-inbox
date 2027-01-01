@@ -8,6 +8,7 @@
     "workers/**/*",
     "shared/**/*",
     "tests/**/*.test.ts",
+    "tests/**/*.test.tsx",
     "worker-configuration.d.ts"
   ],
   "exclude": ["tests/deployment.test.ts"],
