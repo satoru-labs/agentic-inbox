@@ -11,7 +11,9 @@ I forked [Cloudflare’s Agentic Inbox](https://github.com/cloudflare/agentic-in
 - Fixed **missing Bcc messages** by routing mail to the SMTP envelope recipient.
 - Fixed a bug that put rejected messages in **Sent**. New messages, replies, and forwards appear there only after Cloudflare accepts them.
 - Fixed **attachment corruption** caused by double Base64 encoding. Drafts now retain attachments between edits.
+- The **selected message** stays open while replies and drafts load in the same thread.
 - Made the AI and MCP panels available **on mobile**. The inbox and favicon now follow the system theme.
+- In **dark mode**, HTML emails use the sender’s dark theme if available. Otherwise, they keep their original colors.
 - Added request origin checks. **Cloudflare Access** tokens must now include an expiration time and an RS256 signature.
 - Added **deployment checks** that block example domains and mismatched sender settings.
 - Added a [local demo mailbox](scripts/demo.ts) and [CI tests](.github/workflows/ci.yml) for delivery, attachments, AI drafts, and deployment settings.
